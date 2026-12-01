@@ -15,6 +15,7 @@ class Scheduler:
         self.registry = registry
         self.tasks: list[Task] = []
         self._ran: set[tuple[int, str]] = set()   # (task_id, "YYYY-MM-DD HH:MM")
+        self._current_day: datetime.date | None = None
 
     def add_task(self, task: Task) -> Task:
         self.tasks.append(task)
@@ -25,6 +26,7 @@ class Scheduler:
     def tick(self, now: datetime.datetime | None = None) -> None:
         """Run every task due at `now` (a user may have many at once)."""
         now = now or datetime.datetime.now()
+        self._roll_day(now)
         hhmm, stamp = now.strftime("%H:%M"), now.strftime("%Y-%m-%d %H:%M")
 
         for task in self.tasks:
@@ -32,6 +34,17 @@ class Scheduler:
                 continue
             self._ran.add((task.id, stamp))
             self._execute(task)
+
+    def _roll_day(self, now: datetime.datetime) -> None:
+        """On the first tick of a new day, reset every user's quota usage."""
+        today = now.date()
+        if self._current_day is None:
+            self._current_day = today
+        elif today != self._current_day:
+            log.info("New day (%s): resetting quotas", today)
+            self.users.reset_usage()
+            self._ran.clear()
+            self._current_day = today
 
     def _execute(self, task: Task) -> None:
         if self.users.get(task.user) is None:
