@@ -1,9 +1,9 @@
 import datetime
 import logging
 
-from scheduler import Scheduler
-from tasks import Task, registry
-from users import UserManager
+from task_scheduler import Scheduler
+from task_registry import Task, registry
+from user_manager import UserManager
 
 logging.basicConfig(
     level=logging.INFO,
